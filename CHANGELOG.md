@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+- Sensor-audit certificate, mosaic, holdout test, measure-as-you-go CLI.
+- Real physics-informed reconstruction replaces Gaussian filters.
+- Removed v0.1 scripts and tables; the correction note is in the README.
+
 ## v0.1.0 - 2026-06-19
 
 Initial GitHub-ready release.

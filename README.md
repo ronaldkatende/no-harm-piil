@@ -1,109 +1,70 @@
-# No-Harm Physics-Informed Inverse Learning (PIIL)
+# No-Harm 1.0.0: residuals propose, sensors decide
 
-Repository for the numerical validation code accompanying the manuscript:
+**May a new reconstruction replace the trusted one?** Audit sensors are placed where
+the two disagree, and the candidate is accepted only with a finite-sample
+certificate that its mean squared error is lower. No assumption on the PDE, the
+training data or how the candidate was built.
 
-**No-Harm Physics-Informed Inverse Learning with Residual-Certified Selection**
+> **Correction to v0.1.** A smaller residual radius does not guarantee smaller
+> error (`docs/THEORY.md`, Theorem 1), and the v0.1 numbers should not be quoted.
+> The v0.1 "physics-filtered" candidates were Gaussian filters that solved no PDE,
+> its score used quantities that depend on the hidden truth, the set of eligible
+> candidates was restricted by hand, and one summary text file disagreed with the
+> result tables. The old heuristic functions remain importable and are marked as
+> legacy.
 
-The core principle is simple: a learned physics-informed inverse reconstruction is allowed to replace a baseline only when its residual-calibrated certificate is no worse than the baseline certificate:
+## [Real-data validation](validation/README.md)
 
-```math
-R_{\mathrm{learn}} \le R_{\mathrm{base}} + \varepsilon_{\mathrm{safe}}.
-```
+The targeted audit accepted 24 of 42 improvements in 576 sea temperature comparisons. None of the accepted fields had higher error. A separate test used 21,637 recorded humidity values.
 
-If this condition fails, the method falls back to the baseline. The repository is therefore organized around **reconstruct, certify, and select**, not around a single neural architecture.
+From the repository root, run the tests and real-data experiments with one command.
 
-## Repository structure
+    python -m pip install -e ".[dev,experiments]" && python validate.py
 
-```text
-scripts/
-  download_light_piil_pde_data.py          Download public PDE benchmark .mat files.
-  check_piil_data.py                       Inspect downloaded benchmark files.
-  piil_public_pde_validation_v3_gated.py   Main public-PDE validation used in the manuscript.
-  piil_public_pde_validation_v1.py         Earlier public-PDE validation script.
-  no_harm_piil_controlled_validation.py    Controlled finite-dimensional inverse-problem validation.
-  no_harm_piil_sufficiency_map.py          21,000-trial no-harm sufficiency sweep.
-  no_harm_piil_ns3d_industrial.py          Optional 3D Navier--Stokes industrial/scientific-computing stress test.
+Each run writes a separate rerun folder. To check the saved tables without refitting, run python validate.py --check. The main benchmark results follow below.
 
-outputs/public_pde_v3/tables/
-  dataset_summary.csv
-  candidate_summary.csv
-  physics_necessity_summary.csv
-  noharm_decisions.csv
-  piil_trials_raw.csv
-  run_metadata.json
-  manuscript_findings.txt
-  manuscript_main_table.tex
-  manuscript_necessity_table.tex
+## Results
+320 decisions on five PDE benchmarks:
 
-docs/
-  REPRODUCIBILITY.md
-  PAPER_RESULTS_SUMMARY.md
-  GITHUB_DESCRIPTION.md
-```
+| Rule | Accepted | Worse, yet accepted | Better ones found |
+|---|---|---|---|
+| Residual score | 160 | 37 | 77% |
+| Mean over 200 sensors | 150 | 15 | 84% |
+| Certificate, uniform sensors | 30 | 0 | 19% |
+| Certificate, targeted sensors | 151 | 0 | 94% |
 
-## Quick start
+**The fairer comparison.** A plain average over readings placed by the same
+targeted design is strong: with 1,000 readings it accepted 1 worse field and found
+100% of the better ones (with 3,000: 3 and 99%). So targeting supplies most of the
+practical gain; the certificate supplies the guarantee, and costs some power. With
+the margin set at the truth, the plain average accepts about 50% of the time and
+the certificate under 2%. See `results/fair_baselines.csv`.
 
-Create an environment:
+576 decisions on sea surface temperature (2010-2021): the 200-sensor mean accepted
+55, of which 23 were worse; the targeted certificate accepted 24, none worse, and
+found 57% of the better ones. Given 3,000 readings, the plain average still
+accepted 5 worse fields (uniform) or 2 (targeted), and found 91% or 86%. The four-region certified mosaic had lower error
+(0.150 K²) than interpolation (0.162) or the learned field (0.176).
 
-```bash
-python -m venv .venv
-source .venv/bin/activate      # Linux/macOS
-# .venv\Scripts\activate       # Windows
-pip install -r requirements.txt
-```
+On the PDE benchmarks, the median was about 220 per certification, up to about 2,100, and
+rejections spend the whole budget (3,000). Each certificate is at 5% on its own.
 
-Download the public PDE benchmark data:
+## Run
+    python -m pip install -e ".[dev,experiments]"
+    python -m pytest -q
+    python experiments/run_pde.py fit --seeds 1 2     # about 15 minutes on 2 CPU cores
+    python experiments/run_pde.py decide
+    python experiments/run_climate.py
+    python experiments/calibration.py
+    python experiments/fair_baselines.py
+    python experiments/figures.py
 
-```bash
-python scripts/download_light_piil_pde_data.py --out data/PIIL_LIGHT_PDE_DATA --set tiny
-python scripts/check_piil_data.py
-```
+Data download on first use to `data_cache/` (set `NOHARM_DATA` to move it). The
+refit on another machine may differ slightly in solver round-off.
 
-Run the main public-PDE validation:
+## Your own data
+    python -m noharm_piil lock --fields fields.csv --low L --high H --noise E --out lock
+    python -m noharm_piil certify --lock lock
 
-```bash
-python scripts/piil_public_pde_validation_v3_gated.py \
-  --data data/PIIL_LIGHT_PDE_DATA \
-  --out results/public_pde_v3 \
-  --trials 5 \
-  --seed 2026
-```
-
-Run the controlled inverse-problem validation:
-
-```bash
-python scripts/no_harm_piil_controlled_validation.py --out results/controlled --seed 123
-```
-
-Run the no-harm sufficiency sweep:
-
-```bash
-python scripts/no_harm_piil_sufficiency_map.py --out results/sufficiency_map --seed 2026
-```
-
-Optional 3D Navier--Stokes smoke test:
-
-```bash
-python scripts/no_harm_piil_ns3d_industrial.py --mode smoke --out results/ns3d_smoke
-```
-
-## Main manuscript numbers
-
-The included V3 public-PDE tables correspond to:
-
-- Five public PDE benchmark fields: Burgers shock, Allen--Cahn, Korteweg--de Vries, Kuramoto--Sivashinsky, and nonlinear Schrödinger.
-- 400 dataset/regime cases.
-- Mean no-harm selected-output gain of 12.98% relative to the baseline.
-- Physics-informed candidates necessary in 68.5% of regimes.
-- Certificate-driven fallback/rejection rate for physics-filtered candidates of 4.2%.
-- Unsafe selected-output rate of 6.0%.
-
-These are empirical diagnostics for the stated candidate family, certificate weights, sparsity/noise grid, and random seed. They are not universal constants.
-
-## Data note
-
-The `.mat` benchmark files are not stored in this repository. Use `scripts/download_light_piil_pde_data.py` to download them from the public PINNs repository. Generated summary CSVs and manuscript-ready tables are included under `outputs/public_pde_v3/tables/` for reproducibility and review.
-
-## Citation
-
-If you use this repository, please cite the accompanying manuscript and the public PINNs benchmark source used for the PDE data.
+Read `docs/VALIDATION_PROTOCOL.md`. Proofs: `docs/THEORY.md`. Novelty and prior
+work, including arXiv:2606.07153: `docs/RELATED_WORK.md`.

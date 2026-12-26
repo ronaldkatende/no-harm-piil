@@ -1,10 +1,10 @@
 cff-version: 1.2.0
-title: "No-Harm Physics-Informed Inverse Learning"
-message: "If you use this software, please cite the accompanying manuscript."
+title: "No-Harm: certified replacement of reconstructed fields"
+message: "If you use this software, please cite it as below."
 type: software
 authors:
   - family-names: Katende
     given-names: Ronald
 repository-code: "https://github.com/karjxenval/no-harm-piil"
-year: 2026
+version: 1.0.0
 license: MIT

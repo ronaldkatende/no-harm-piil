@@ -1,3 +1,5 @@
+"""LEGACY (v0.1) heuristic score. It is NOT a guarantee of lower error:
+see docs/THEORY.md Theorem 1. Use noharm_piil.audit for certification."""
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict

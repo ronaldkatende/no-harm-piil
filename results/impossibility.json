@@ -1,0 +1,13 @@
+{
+  "sensor_disagreement_between_truths": 1.8041124150158794e-16,
+  "pde_residual_of_both_truths": "zero by construction (superposition of exact modes)",
+  "world1": {
+    "candidate_mse": 0.0,
+    "reference_mse": 0.0020974591817890962
+  },
+  "world2": {
+    "candidate_mse": 0.0020974591817890962,
+    "reference_mse": 0.0
+  },
+  "conclusion": "Training observations are identical; the correct decision is opposite."
+}

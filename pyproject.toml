@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "noharm-piil"
-version = "0.1.0"
-description = "No-harm physics-informed inverse learning validation and certification utilities"
+version = "1.0.0"
+description = "Certified replacement of reconstructed fields using targeted audit sensors"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
   {name = "Ronald Katende"}
 ]
-keywords = ["physics-informed learning", "inverse problems", "Navier-Stokes", "scientific machine learning", "certification"]
+keywords = ["physics-informed learning", "inverse problems", "scientific machine learning", "certification"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
@@ -28,6 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
+experiments = ["xarray>=2024.1", "netCDF4>=1.6", "nycflights13==0.0.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

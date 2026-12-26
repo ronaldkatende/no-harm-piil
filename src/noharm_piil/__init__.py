@@ -3,6 +3,7 @@
 from .certificates import OperationalCertificate, compute_operational_radius
 from .decisions import NoHarmDecision, noharm_select, rank_accepted_candidates
 from .stability import stable_inverse_constant
+from .audit import certify_field, certified_mosaic, select_and_certify, Certificate
 
 __all__ = [
     "OperationalCertificate",
@@ -11,6 +12,10 @@ __all__ = [
     "noharm_select",
     "rank_accepted_candidates",
     "stable_inverse_constant",
+    "certify_field",
+    "certified_mosaic",
+    "select_and_certify",
+    "Certificate",
 ]
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

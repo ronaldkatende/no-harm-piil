@@ -4,3 +4,5 @@ pandas>=2.0
 matplotlib>=3.7
 requests>=2.31
 tqdm>=4.66
+xarray>=2024.1
+netCDF4>=1.6

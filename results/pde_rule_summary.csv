@@ -1,0 +1,5 @@
+rule,decisions,accepted,harmful_accepted,harm_among_accepted,beneficial_found,large_gains_found
+residual_rule,320,160,37,0.23125,0.76875,1.0
+point_rule,320,150,15,0.1,0.84375,0.9753086419753086
+uniform_certificate,320,30,0,0.0,0.1875,0.2716049382716049
+targeted_certificate,320,151,0,0.0,0.94375,1.0
