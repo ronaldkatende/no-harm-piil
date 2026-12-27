@@ -1,0 +1,3 @@
+23 tests passed under Python 3.12.16.
+Tests include original suite and added contract tests.
+New field contract tests included.

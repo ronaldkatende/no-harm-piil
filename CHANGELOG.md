@@ -1,4 +1,8 @@
 # Changelog
+## 1.1.0
+- Spline comparisons and boundary calibration with recorded airport data.
+- Hardened measurement contracts and eligible-only regional output.
+- Updated citation and reproducibility records.
 
 ## 1.0.0
 - Sensor-audit certificate, mosaic, holdout test, measure-as-you-go CLI.

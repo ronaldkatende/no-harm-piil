@@ -23,7 +23,7 @@ def _load(lock):
     path = lock / 'fields.locked.csv'
     if hashlib.sha256(path.read_bytes()).hexdigest() != spec['sha256']:
         raise ValueError('locked fields were modified')
-    f = pd.read_csv(path)
+    f = pd.read_csv(path, dtype={'id': str}, keep_default_na=False)
     eligible = f.eligible.astype(bool).to_numpy() if 'eligible' in f else None
     kw = dict(bounds=(spec['low'], spec['high']), noise_bound=spec['noise'], eligible=eligible,
               max_reads=spec['max_reads'], seed=spec['seed'])
@@ -33,9 +33,14 @@ def _load(lock):
 def certify(lock, readings=None, request=100):
     lock = Path(lock)
     spec, f, kw = _load(lock)
+    if request <= 0:
+        raise ValueError('request must be positive')
     have = {}
     if readings:
         r = pd.read_csv(readings).dropna(subset=['value'])
+        r['draw'] = pd.to_numeric(r.draw, errors='raise').astype(float)
+        if not np.isfinite(r.draw).all() or not np.all(r.draw == np.floor(r.draw)) or (r.draw < 0).any() or (r.draw >= spec['max_reads']).any():
+            raise ValueError('draw must be an integer in the locked range')
         if r.draw.duplicated().any():
             raise ValueError('duplicate draw numbers')
         have = dict(zip(r.draw.astype(int), r.value.astype(float)))
@@ -83,9 +88,14 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         if a.cmd == 'lock':
-            f = pd.read_csv(a.fields)
-            if not {'id', 'candidate', 'reference'} <= set(f.columns) or f.id.duplicated().any():
+            f = pd.read_csv(a.fields, dtype={'id': str})
+            if not {'id', 'candidate', 'reference'} <= set(f.columns) or f.id.duplicated().any() or f.id.isna().any():
                 raise ValueError('need unique id plus candidate and reference columns')
+            if 'eligible' in f and not f.eligible.isin([0,1]).all():
+                raise ValueError('eligible must contain 0/1')
+            certify_field(f.candidate, f.reference, None, bounds=(a.low,a.high), noise_bound=a.noise, epsilon=a.epsilon, alpha=a.alpha, max_reads=0, eligible=f.eligible.astype(bool).to_numpy() if 'eligible' in f else None)
+            if a.max_reads < 0:
+                raise ValueError('negative budget')
             out = Path(a.out)
             out.mkdir(parents=True)
             path = out / 'fields.locked.csv'

@@ -31,3 +31,9 @@ Errors are in squared percentage points. Each design certified interpolation in 
 Both studies use a zero margin and alpha 0.05 per comparison, with a split across regions for each mosaic. Observing zero harmful acceptances gives no guarantee of zero future errors. These are offline tests. The PDE results in the parent folder come from an earlier run and were outside this rerun.
 
 [Audit code](../experiments/weather.py) · [All 360 audits](weather.csv) · [Versions and input hashes](inputs.json)
+
+## Version 1.1.0: spline comparisons
+
+Linear interpolation is now the reference. Each of Akima, cubic and PCHIP is fitted using only retained six-hourly anchors. [720 audit decisions](spline_study.csv) contain 30 repeated seeds per airport, candidate and design. Targeted certification: 270/270 spline improvements and 0/90 worse carry-forward reconstructions. Uniform: 141/270 improvements and 0/90 carry-forward. Median draws over the 270 spline cases were 475 targeted and 2,926.5 uniform (failures use the budget). The same-budget plain means accepted all spline improvements in this example.
+
+The [null-margin diagnostic](null_stress.csv) uses the PCHIP field for each site. It evaluates 500 paths of 1,500 draws per site and design with an independently implemented vectorized wealth calculation and checks production decisions on the first five paths. The largest rejection rate was 2% at alpha 0.05, compared with about 50% for the plain mean. The full target is used to set the diagnostic margin only. [Example fields](spline_example.csv) are a short recorded series excerpt used in the paper figure.

@@ -13,7 +13,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 CML = (ROOT / 'src/constraintml_frontier').is_dir()
-SCRIPTS = ['run_v1', 'class_check', 'airport_check'] if CML else ['run_climate', 'weather']
+SCRIPTS = ['run_v1', 'class_check', 'airport_check', 'field_study', 'lazy_study', 'null_stress'] if CML else ['run_climate', 'weather', 'spline_study', 'null_stress']
 
 
 def manifest(cache):
@@ -46,14 +46,21 @@ def check(folder):
                 (b[['true_delta','true_delta_class0','true_delta_class1']].max(axis=1)>=.01)).sum()
         bad += ((c.batch_rung>=0) & (c['mode']=='by_origin') & (c.delta>=.01)).sum()
     else:
+        spl = read("spline_study",720,["site","method","repeat","design"])
+        null = read("null_stress",6,["site","design"])
+        assert (null.budget==1500).all() and (spl.reads<=3000).all()
         a = read('climate_decisions', 576, ['month','candidate'])
         b = read('climate_mosaic', 144, ['month'])
         c = read('weather', 360, ['repeat','site','method','design'])
         print(a.groupby('candidate')[['targeted_accept','uniform_accept','harmful']].sum())
         print(b[['reference_mse','candidate_mse','mosaic_mse']].mean())
         print(c.groupby(['method','design']).reads.median())
+        spline=read('spline_study', 720, ['site','method','repeat','design'])
+        print(spline.groupby(['method','design']).accepted.sum())
         bad = ((a.targeted_accept | a.uniform_accept) & (a.true_delta > 0)).sum()
+        bad += (spl.accepted & (spl.delta>0)).sum()
         bad += b.harmful_region_accepted.sum() + (c.accepted & (c.candidate_mse>c.reference_mse)).sum()
+        bad += spline.harmful_accept.sum()
     print('Observed violations among certified decisions or groups:', bad)
 
 

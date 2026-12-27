@@ -1,8 +1,8 @@
-# No-Harm 1.0.0: residuals propose, sensors decide
+# No-Harm 1.1.0: residuals propose, sensors decide
 
 **May a new reconstruction replace the trusted one?** Audit sensors are placed where
 the two disagree, and the candidate is accepted only with a finite-sample
-certificate that its mean squared error is lower. No assumption on the PDE, the
+certificate that its mean squared error meets the stated tolerance (exact ties are safe). No assumption on the PDE, the
 training data or how the candidate was built.
 
 > **Correction to v0.1.** A smaller residual radius does not guarantee smaller
@@ -22,6 +22,10 @@ From the repository root, run the tests and real-data experiments with one comma
     python -m pip install -e ".[dev,experiments]" && python validate.py
 
 Each run writes a separate rerun folder. To check the saved tables without refitting, run python validate.py --check. The main benchmark results follow below.
+
+## New in 1.1.0
+
+Three spline reconstructions are tested against linear interpolation on recorded airport humidity. The module rejects malformed masks and readings, treats equal clipped fields explicitly, and preserves reference values outside eligible regions.
 
 ## Results
 320 decisions on five PDE benchmarks:

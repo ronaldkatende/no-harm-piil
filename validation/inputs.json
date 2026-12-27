@@ -13,5 +13,15 @@
   "sha256": {
     "weather.csv": "5d1ea2548a3941eac0b4a9ca70805daa9fa49bbb711a0c7557b2bba0bd7c3f64",
     "ersstv5.nc": "2ae53611d00069440641ad8ec36b216c9f543462161ae86589723c9d19ff90c6"
-  }
+  },
+  "machine": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor": "AMD EPYC 9V45 96-Core Processor",
+    "experiment_threads": 1
+  },
+  "tests_passed": 23,
+  "additional_experiments": [
+    "spline_study",
+    "null_stress"
+  ]
 }

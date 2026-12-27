@@ -2,7 +2,7 @@
 
 c = candidate field, b = reference field, u = unknown truth on a finite set of
 eligible points i = 1..N. Delta = mean (c_i-u_i)^2 - mean (b_i-u_i)^2.
-"Harm" means accepting c when Delta >= eps.
+"Harm" means accepting c when Delta > eps. For nonidentical fields we conservatively test H0: Delta >= eps; identical clipped fields are deterministically safe if eps >= 0. All comparisons refer to fields clipped into the supplied physical bounds.
 
 ## Theorem 1 (residuals and training sensors cannot certify no-harm)
 Let a selection rule (possibly randomised) be any function of: the sensor
@@ -19,8 +19,7 @@ vanishes on S. Take u1 = u + v, u2 = u, b = u, c = u + v. Both truths have zero
 residual. See experiments/impossibility.py.
 **Scope.** This does not contradict a-posteriori bounds under a conditional
 stability estimate: such an estimate excludes pairs like (u1,u2). It shows that
-the assumption is necessary, and that a certificate is only as good as a verified
-stability constant. The v0.1 code computed none.
+the assumption is necessary, and that a residual-based bound requires a justified stability estimate. The v0.1 radius comparison did not order the actual errors.
 
 ## Lemma 2 (noise cancels)
 If y = u + e with E[e]=0, independent of c and b, then
@@ -53,7 +52,7 @@ the experiments measure the latter.
 ## Theorem 5 (certified mosaic)
 Partition the points into regions fixed beforehand and certify each at alpha/R.
 Output c on certified regions and b elsewhere. With probability >= 1 - alpha,
-every certified region has Delta_g < 0 (eps = 0), so the mosaic's mean squared
+every certified region has Delta_g <= 0 (eps = 0; ties permitted), so the mosaic's mean squared
 error is at most the reference's. *Proof.* Union bound, then sum region errors. ∎
 
 ## Theorem 6 (held-out readings already collected)

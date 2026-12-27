@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "noharm-piil"
-version = "1.0.0"
+version = "1.1.0"
 description = "Certified replacement of reconstructed fields using targeted audit sensors"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -21,3 +21,14 @@ would not support a claim about the whole field.
 ## Report
 Every decision, readings used, and failures. Where you have dense ground truth
 (lab rig, simulation), also report the true difference so calibration is visible.
+
+## Output contract
+
+The audited candidate and reference are clipped into [low, high]. Apply that
+clipping to any field used after the decision. A certificate at zero margin
+allows identical clipped fields, for which there is exactly zero change. A
+mosaic changes only eligible points and requires a nonpositive margin. This is
+a certificate of eligible-region squared-error difference; it does not cover
+maximum or pointwise error. Treat stored deterministic readings as a finite
+archive; repeated simulated draws of an archive value do not demonstrate that
+the same physical sensor gives independent noisy readings.

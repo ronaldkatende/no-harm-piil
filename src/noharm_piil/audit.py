@@ -25,7 +25,7 @@ class Certificate:
     accepted: bool
     p_value: float
     reads: int
-    estimate: float          # running unbiased estimate of D (not the certificate)
+    estimate: float          # running mean; optional stopping can bias it
     identical: bool
     epsilon: float
     alpha: float
@@ -38,7 +38,9 @@ class Certificate:
 def certify_field(candidate, reference, read_sensor, *, bounds, noise_bound=0.0,
                   eligible=None, epsilon=0.0, alpha=.05, max_reads=2000,
                   design='targeted', seed=0, rng=None):
-    """Certify that the candidate's mean squared error is below reference + epsilon.
+    """Certify the clipped candidate; exact equality is safe for epsilon >= 0.
+
+    Nonidentical fields test the strict alternative Delta < epsilon.
 
     candidate, reference : arrays of equal shape (any dimension; stack complex
         fields as two real channels).
@@ -48,15 +50,19 @@ def certify_field(candidate, reference, read_sensor, *, bounds, noise_bound=0.0,
     eligible : boolean mask of points the claim is about (e.g. exclude sensors
         already used to build the fields).
     """
-    c = np.asarray(candidate, float).ravel()
-    b = np.asarray(reference, float).ravel()
+    c0, b0 = np.asarray(candidate, float), np.asarray(reference, float)
+    if c0.shape != b0.shape:
+        raise ValueError("aligned fields required")
+    c, b = c0.ravel(), b0.ravel()
     lo, hi = bounds
     if c.shape != b.shape or not np.isfinite(c).all() or not np.isfinite(b).all():
         raise ValueError('finite fields of equal shape required')
-    if not hi > lo or noise_bound < 0 or not 0 < alpha < 1 or np.isnan(epsilon):
+    if not np.isfinite([lo, hi, noise_bound, epsilon, alpha]).all() or not hi > lo or noise_bound < 0 or not 0 < alpha < 1 or max_reads < 0 or int(max_reads) != max_reads or design not in ('targeted', 'uniform'):
         raise ValueError('invalid contract')
     # Clipping into the declared range never increases squared error.
     c, b = np.clip(c, lo, hi), np.clip(b, lo, hi)
+    if eligible is not None and (np.shape(eligible) != c0.shape or np.asarray(eligible).dtype != bool):
+        raise ValueError("aligned boolean eligibility mask required")
     where = np.arange(c.size) if eligible is None else np.flatnonzero(np.ravel(eligible))
     if not where.size:
         raise ValueError('no eligible points')
@@ -136,6 +142,10 @@ def certify_holdout(candidate, reference, readings, *, bounds, noise_bound=0.0,
     clipped to reference +/- max_change.
     """
     lo, hi = bounds
+    if not np.isfinite([lo, hi, noise_bound, max_change, epsilon, alpha]).all() or hi <= lo or noise_bound < 0 or max_change < 0 or not 0 < alpha < 1:
+        raise ValueError("invalid holdout contract")
+    if not all(np.isfinite(np.asarray(z, float)).all() for z in (candidate, reference, readings)):
+        raise ValueError("finite holdout data required")
     b = np.clip(np.asarray(reference, float), lo, hi)
     c = np.clip(np.clip(np.asarray(candidate, float), b - max_change, b + max_change), lo, hi)
     y = np.asarray(readings, float)
@@ -164,9 +174,17 @@ def certified_mosaic(candidate, reference, read_sensor, regions, *, alpha=.05, *
     reference, hence the mosaic is no worse than the reference overall.
     """
     regions = np.asarray(regions)
-    labels = np.unique(regions)
+    if regions.shape != np.shape(reference) or regions.shape != np.shape(candidate):
+        raise ValueError("aligned region and field shapes required")
+    eligible = np.ones(regions.shape, bool) if kw.get("eligible") is None else np.asarray(kw["eligible"])
+    if eligible.shape != regions.shape or eligible.dtype != bool or not eligible.any():
+        raise ValueError("aligned nonempty boolean eligibility mask required")
+    if kw.get("epsilon", 0.) > 0 or not 0 < alpha < 1:
+        raise ValueError("mosaic requires a nonpositive margin and valid alpha")
+    labels = np.unique(regions[eligible])
     out = np.array(reference, float, copy=True)
     lo, hi = kw['bounds']
+    out[eligible] = np.clip(out[eligible], lo, hi)
     certs = {}
     seed = kw.pop('seed', 0)
     for n, g in enumerate(labels):
@@ -180,7 +198,7 @@ def certified_mosaic(candidate, reference, read_sensor, regions, *, alpha=.05, *
                              alpha=alpha / len(labels), seed=seed + n, **options)
         certs[int(g)] = cert
         if cert.accepted:
-            out[mask] = np.clip(np.asarray(candidate, float), lo, hi)[mask]
+            out[use] = np.clip(np.asarray(candidate, float), lo, hi)[use]
     return out, certs
 
 
